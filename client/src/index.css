@@ -1,0 +1,99 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --color-bg: #ffffff;
+  --color-bg-secondary: #f2f2f7;
+  --color-text: #000000;
+  --color-text-secondary: #8e8e93;
+  --color-accent: #007aff;
+  --color-danger: #ff3b30;
+  --color-separator: #c6c6c8;
+  --color-card: #ffffff;
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.1);
+  --radius: 12px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #000000;
+    --color-bg-secondary: #1c1c1e;
+    --color-text: #ffffff;
+    --color-text-secondary: #98989d;
+    --color-accent: #0a84ff;
+    --color-danger: #ff453a;
+    --color-separator: #38383a;
+    --color-card: #1c1c1e;
+    --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4);
+  }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+body {
+  min-height: 100vh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, a, input, .tappable {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+a {
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+input, textarea {
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-separator);
+  border-radius: 10px;
+  padding: 12px 16px;
+  width: 100%;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+input:focus {
+  border-color: var(--color-accent);
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 24px;
+  background: var(--color-accent);
+  color: #fff;
+  font-weight: 600;
+  transition: opacity 0.2s;
+}
+
+button:active {
+  opacity: 0.7;
+}
+
+button.secondary {
+  background: var(--color-bg-secondary);
+  color: var(--color-text);
+}
+
+button.danger {
+  background: var(--color-danger);
+}

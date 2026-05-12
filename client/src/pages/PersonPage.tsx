@@ -66,19 +66,11 @@ export function PersonPage() {
               key={work.movie_id || i}
               movie={{
                 id: work.movie_id,
-                douban_id: '',
                 title_cn: work.title_cn,
                 title_en: work.title_en,
                 year: work.year,
                 rating: work.rating ?? 0,
-                rating_count: 0,
-                country: '',
-                genre: '',
-                duration: 0,
-                summary: '',
                 poster_url: work.poster_url || '',
-                directors: [],
-                actors: [],
               }}
             />
           ))}

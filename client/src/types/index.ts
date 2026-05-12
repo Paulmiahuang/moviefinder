@@ -55,6 +55,7 @@ export interface SearchHistoryEntry {
   query: string;
   mode: 'text' | 'image' | 'link';
   movie: Movie | null;
+  movie_id?: number;
   created_at: string;
 }
 

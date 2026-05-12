@@ -1,6 +1,7 @@
-const TMDB_KEY = '46467a21bc13a166535ee00018905457';
-const BASE = 'https://api.themoviedb.org/3';
-const IMG = 'https://image.tmdb.org/t/p';
+// All API calls go through Vercel serverless proxy routes
+// TMDB calls → /api/tmdb (avoids GFW block)
+// Image recognition → /api/vision (DeepSeek, keeps API key secure)
+// Link parsing → /api/parse-link
 
 export interface TmdbMovie {
   id: number;
@@ -40,45 +41,47 @@ export interface MovieListItem {
   poster_url: string;
 }
 
-function img(path: string | null, size = 'w500') {
-  return path ? `${IMG}/${size}${path}` : '';
+async function tmdbGet(path: string, extraParams: Record<string, string> = {}) {
+  const params = new URLSearchParams({ path, ...extraParams })
+  const res = await fetch(`/api/tmdb?${params.toString()}`)
+  if (!res.ok) throw new Error('TMDB request failed')
+  return res.json()
 }
 
 export async function searchMovies(query: string): Promise<MovieListItem[]> {
-  const res = await fetch(`${BASE}/search/movie?api_key=${TMDB_KEY}&query=${encodeURIComponent(query)}&language=zh-CN`);
-  const data = await res.json();
+  const data = await tmdbGet('/search/movie', { query })
+  const IMG = 'https://image.tmdb.org/t/p'
   return (data.results || []).slice(0, 5).map((m: any) => ({
     id: m.id,
     title_cn: m.title || '',
     title_en: m.original_title !== m.title ? m.original_title : null,
     year: m.release_date ? new Date(m.release_date).getFullYear() : 0,
     rating: m.vote_average || 0,
-    poster_url: img(m.poster_path, 'w342'),
-  }));
+    poster_url: m.poster_path ? `${IMG}/w342${m.poster_path}` : '',
+  }))
 }
 
 export async function getMovie(id: number): Promise<TmdbMovie> {
-  const res = await fetch(`${BASE}/movie/${id}?api_key=${TMDB_KEY}&language=zh-CN&append_to_response=credits`);
-  const m = await res.json();
+  const data = await tmdbGet(`/movie/${id}`, { append_to_response: 'credits' })
+  const m = data
+  const IMG = 'https://image.tmdb.org/t/p'
 
   const directors = (m.credits?.crew || [])
     .filter((c: any) => c.job === 'Director')
     .map((c: any) => ({
-      id: c.id,
-      name_cn: c.name,
+      id: c.id, name_cn: c.name,
       name_en: c.original_name !== c.name ? c.original_name : null,
-      avatar_url: img(c.profile_path, 'w185'),
+      avatar_url: c.profile_path ? `${IMG}/w185${c.profile_path}` : null,
       role: 'director' as const,
-    }));
+    }))
 
   const actors = (m.credits?.cast || []).slice(0, 10).map((c: any) => ({
-    id: c.id,
-    name_cn: c.name,
+    id: c.id, name_cn: c.name,
     name_en: c.original_name !== c.name ? c.original_name : null,
-    avatar_url: img(c.profile_path, 'w185'),
+    avatar_url: c.profile_path ? `${IMG}/w185${c.profile_path}` : null,
     role: 'actor' as const,
     character_name: c.character || null,
-  }));
+  }))
 
   return {
     id: m.id,
@@ -91,93 +94,85 @@ export async function getMovie(id: number): Promise<TmdbMovie> {
     genre: (m.genres || []).map((g: any) => g.name).join(' / '),
     duration: m.runtime || 0,
     summary: m.overview || '',
-    poster_url: img(m.poster_path, 'w500'),
-    directors,
-    actors,
-  };
+    poster_url: m.poster_path ? `${IMG}/w500${m.poster_path}` : '',
+    directors, actors,
+  }
 }
 
 export async function getPersonMovies(personId: number) {
-  const res = await fetch(`${BASE}/person/${personId}/movie_credits?api_key=${TMDB_KEY}&language=zh-CN`);
-  const data = await res.json();
+  const data = await tmdbGet(`/person/${personId}/movie_credits`)
+  const IMG = 'https://image.tmdb.org/t/p'
 
   const all = [
     ...(data.crew || []).map((c: any) => ({
-      movie_id: c.id,
-      title_cn: c.title || '',
+      movie_id: c.id, title_cn: c.title || '',
       title_en: c.original_title !== c.title ? c.original_title : null,
       year: c.release_date ? new Date(c.release_date).getFullYear() : 0,
       rating: c.vote_average || 0,
-      poster_url: img(c.poster_path, 'w185'),
-      role: c.job || 'crew',
-      character_name: null as string | null,
+      poster_url: c.poster_path ? `${IMG}/w185${c.poster_path}` : null,
+      role: c.job || 'crew', character_name: null as string | null,
     })),
     ...(data.cast || []).map((c: any) => ({
-      movie_id: c.id,
-      title_cn: c.title || '',
+      movie_id: c.id, title_cn: c.title || '',
       title_en: c.original_title !== c.title ? c.original_title : null,
       year: c.release_date ? new Date(c.release_date).getFullYear() : 0,
       rating: c.vote_average || 0,
-      poster_url: img(c.poster_path, 'w185'),
-      role: 'actor',
-      character_name: c.character || null,
+      poster_url: c.poster_path ? `${IMG}/w185${c.poster_path}` : null,
+      role: 'actor', character_name: c.character || null,
     })),
-  ];
+  ]
 
-  const seen = new Set<number>();
+  const seen = new Set<number>()
   return all.filter((w) => {
-    if (seen.has(w.movie_id)) return false;
-    seen.add(w.movie_id);
-    return true;
-  }).slice(0, 20);
+    if (seen.has(w.movie_id)) return false
+    seen.add(w.movie_id)
+    return true
+  }).slice(0, 20)
 }
 
 export async function recognizeImage(file: File): Promise<string> {
-  const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d')!;
+  // Resize image to reduce payload
+  const canvas = document.createElement('canvas')
+  const ctx = canvas.getContext('2d')!
   const img = await new Promise<HTMLImageElement>((resolve) => {
-    const i = new Image();
-    i.onload = () => resolve(i);
-    i.src = URL.createObjectURL(file);
-  });
+    const i = new Image()
+    i.onload = () => resolve(i)
+    i.src = URL.createObjectURL(file)
+  })
 
-  let { width, height } = img;
-  const max = 1024;
+  let { width, height } = img
+  const max = 1024
   if (width > max || height > max) {
-    const ratio = Math.min(max / width, max / height);
-    width = Math.round(width * ratio);
-    height = Math.round(height * ratio);
+    const ratio = Math.min(max / width, max / height)
+    width = Math.round(width * ratio)
+    height = Math.round(height * ratio)
   }
-  canvas.width = width;
-  canvas.height = height;
-  ctx.drawImage(img, 0, 0, width, height);
+  canvas.width = width
+  canvas.height = height
+  ctx.drawImage(img, 0, 0, width, height)
 
-  const blob = await new Promise<Blob>((r) => canvas.toBlob((b) => r(b!), 'image/jpeg', 0.85));
-  const reader = new FileReader();
+  const blob = await new Promise<Blob>((r) => canvas.toBlob((b) => r(b!), 'image/jpeg', 0.8))
+  const reader = new FileReader()
   const base64 = await new Promise<string>((resolve) => {
-    reader.onload = () => resolve((reader.result as string).split(',')[1]);
-    reader.readAsDataURL(blob);
-  });
+    reader.onload = () => resolve((reader.result as string).split(',')[1])
+    reader.readAsDataURL(blob)
+  })
 
-  const OPENAI_KEY = localStorage.getItem('moviefinder_openai_key') || '';
-  if (!OPENAI_KEY) return '无法识别';
-
-  const res = await fetch('https://api.openai.com/v1/chat/completions', {
+  // Call DeepSeek Vision through Vercel proxy
+  const res = await fetch('/api/vision', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${OPENAI_KEY}` },
-    body: JSON.stringify({
-      model: 'gpt-4o',
-      messages: [{
-        role: 'user',
-        content: [
-          { type: 'text', text: '这张图片是电影海报、截图或剧照。请只返回电影的中文名称，不要其他文字。无法识别则返回"无法识别"。' },
-          { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${base64}` } },
-        ],
-      }],
-      max_tokens: 50,
-    }),
-  });
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ image: base64 }),
+  })
 
-  const json = await res.json();
-  return json.choices?.[0]?.message?.content?.trim() || '无法识别';
+  if (!res.ok) return '无法识别'
+  const data = await res.json()
+  return data.title || '无法识别'
+}
+
+export async function parseLinkTitle(url: string): Promise<string | null> {
+  const res = await fetch(`/api/parse-link?url=${encodeURIComponent(url)}`)
+  if (!res.ok) return null
+  const data = await res.json()
+  return data.title || null
 }

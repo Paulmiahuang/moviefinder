@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { searchMovies, recognizeImage } from '../services/tmdb'
+import { searchMovies, recognizeImage, parseLinkTitle } from '../services/tmdb'
 import { useHistory } from './useHistory'
 
 export function useSearch() {
@@ -30,13 +30,9 @@ export function useSearch() {
         }
       } else if (params.mode === 'link' && params.url) {
         displayQuery = params.url
-        // Fetch the page and extract title
-        try {
-          const res = await fetch(`/api/parse-link?url=${encodeURIComponent(params.url)}`)
-          const data = await res.json()
-          movieName = data.title || null
-        } catch {
-          setError('无法解析链接，请尝试文字搜索')
+        movieName = await parseLinkTitle(params.url)
+        if (!movieName) {
+          setError('无法从链接中识别电影名称，请尝试文字搜索')
           setLoading(false)
           return
         }

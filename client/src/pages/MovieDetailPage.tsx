@@ -1,25 +1,24 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import api from '../api/client'
+import { getMovie, type TmdbMovie } from '../services/tmdb'
 import { MovieMeta } from '../components/movie/MovieMeta'
 import { PersonLink } from '../components/movie/PersonLink'
 import { FavoriteButton } from '../components/movie/FavoriteButton'
 import { Spinner } from '../components/shared/Spinner'
 import { ErrorMessage } from '../components/shared/ErrorMessage'
-import type { Movie } from '../types'
 
 export function MovieDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const [movie, setMovie] = useState<Movie | null>(null)
+  const [movie, setMovie] = useState<TmdbMovie | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!id) return
     setLoading(true)
-    api.get(`/movies/${id}`)
-      .then((res) => setMovie(res.data.movie))
+    getMovie(parseInt(id))
+      .then(setMovie)
       .catch(() => setError('加载电影信息失败'))
       .finally(() => setLoading(false))
   }, [id])
@@ -53,7 +52,14 @@ export function MovieDetailPage() {
             <p style={{ color: 'var(--color-text-secondary)', fontSize: 15 }}>{movie.title_en}</p>
           )}
         </div>
-        <FavoriteButton movieId={movie.id} />
+        <FavoriteButton movie={{
+          id: movie.id,
+          title_cn: movie.title_cn,
+          title_en: movie.title_en,
+          year: movie.year,
+          rating: movie.rating,
+          poster_url: movie.poster_url,
+        }} />
       </div>
 
       <MovieMeta movie={movie} />

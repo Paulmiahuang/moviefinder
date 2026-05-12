@@ -1,18 +1,10 @@
-import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useHistory } from '../hooks/useHistory'
-import { Spinner } from '../components/shared/Spinner'
 import { EmptyState } from '../components/shared/EmptyState'
 
 export function HistoryPage() {
-  const { history, isLoading, fetchHistory } = useHistory()
+  const { history } = useHistory()
   const navigate = useNavigate()
-
-  useEffect(() => {
-    fetchHistory()
-  }, [])
-
-  if (isLoading) return <Spinner />
 
   return (
     <div style={{ maxWidth: 480, margin: '0 auto', padding: '16px' }}>
@@ -42,9 +34,9 @@ export function HistoryPage() {
                   {' · '}{new Date(item.created_at).toLocaleDateString('zh-CN')}
                 </p>
               </div>
-              {item.movie_id && (
+              {item.movie_title && (
                 <span style={{ color: 'var(--color-text-secondary)', fontSize: 14 }}>
-                  {item.movie?.title_cn || ''}
+                  {item.movie_title}
                 </span>
               )}
             </div>

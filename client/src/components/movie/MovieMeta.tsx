@@ -1,7 +1,7 @@
-import type { Movie } from '../../types'
+import type { TmdbMovie } from '../../services/tmdb'
 
 interface Props {
-  movie: Movie
+  movie: TmdbMovie
 }
 
 function StarRating({ rating }: { rating: number }) {
@@ -43,42 +43,22 @@ export function MovieMeta({ movie }: Props) {
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, fontSize: 14 }}>
         {movie.year > 0 && (
-          <span style={{
-            background: 'var(--color-bg)',
-            padding: '4px 10px',
-            borderRadius: 6,
-            color: 'var(--color-text-secondary)',
-          }}>
+          <span style={{ background: 'var(--color-bg)', padding: '4px 10px', borderRadius: 6, color: 'var(--color-text-secondary)' }}>
             {movie.year}
           </span>
         )}
         {movie.country && (
-          <span style={{
-            background: 'var(--color-bg)',
-            padding: '4px 10px',
-            borderRadius: 6,
-            color: 'var(--color-text-secondary)',
-          }}>
+          <span style={{ background: 'var(--color-bg)', padding: '4px 10px', borderRadius: 6, color: 'var(--color-text-secondary)' }}>
             {movie.country}
           </span>
         )}
         {movie.genre && (
-          <span style={{
-            background: 'var(--color-bg)',
-            padding: '4px 10px',
-            borderRadius: 6,
-            color: 'var(--color-text-secondary)',
-          }}>
+          <span style={{ background: 'var(--color-bg)', padding: '4px 10px', borderRadius: 6, color: 'var(--color-text-secondary)' }}>
             {movie.genre}
           </span>
         )}
         {movie.duration > 0 && (
-          <span style={{
-            background: 'var(--color-bg)',
-            padding: '4px 10px',
-            borderRadius: 6,
-            color: 'var(--color-text-secondary)',
-          }}>
+          <span style={{ background: 'var(--color-bg)', padding: '4px 10px', borderRadius: 6, color: 'var(--color-text-secondary)' }}>
             {movie.duration}分钟
           </span>
         )}

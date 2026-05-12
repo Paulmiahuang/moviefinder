@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import type { Person } from '../../types'
+import type { Person } from '../../services/tmdb'
 
 interface Props {
   person: Person

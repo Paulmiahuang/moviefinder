@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import api from '../api/client'
+import { searchMovies, recognizeImage } from '../services/tmdb'
 import { useHistory } from './useHistory'
 
 export function useSearch() {
@@ -14,28 +14,51 @@ export function useSearch() {
     setError(null)
 
     try {
-      let res
-      if (params.mode === 'image' && params.file) {
-        const form = new FormData()
-        form.append('mode', 'image')
-        form.append('image', params.file)
-        res = await api.post('/search', form)
-      } else {
-        res = await api.post('/search', {
-          mode: params.mode,
-          query: params.query,
-          url: params.url,
-        })
+      let movieName: string | null = null
+      let displayQuery = ''
+
+      if (params.mode === 'text' && params.query) {
+        movieName = params.query.trim()
+        displayQuery = params.query
+      } else if (params.mode === 'image' && params.file) {
+        displayQuery = '图片搜索'
+        movieName = await recognizeImage(params.file)
+        if (movieName === '无法识别' || !movieName) {
+          setError('未能识别图片中的电影，请尝试文字搜索')
+          setLoading(false)
+          return
+        }
+      } else if (params.mode === 'link' && params.url) {
+        displayQuery = params.url
+        // Fetch the page and extract title
+        try {
+          const res = await fetch(`/api/parse-link?url=${encodeURIComponent(params.url)}`)
+          const data = await res.json()
+          movieName = data.title || null
+        } catch {
+          setError('无法解析链接，请尝试文字搜索')
+          setLoading(false)
+          return
+        }
       }
 
-      const movie = res.data.movie
-      const displayQuery = params.query || params.url || '图片搜索'
-      addEntry({ query: displayQuery, mode: params.mode, movie_id: movie.id })
+      if (!movieName) {
+        setError('请输入电影名称')
+        setLoading(false)
+        return
+      }
 
-      navigate(`/movie/${movie.id}`)
-    } catch (err: any) {
-      const message = err.response?.data?.error || '搜索失败，请稍后重试'
-      setError(message)
+      const results = await searchMovies(movieName)
+      if (results.length === 0) {
+        setError(`未找到 "${movieName}" 的相关电影`)
+        setLoading(false)
+        return
+      }
+
+      addEntry({ query: displayQuery, mode: params.mode, movie_id: results[0].id, movie_title: results[0].title_cn })
+      navigate(`/movie/${results[0].id}`)
+    } catch {
+      setError('搜索失败，请稍后重试')
     } finally {
       setLoading(false)
     }

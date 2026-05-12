@@ -1,17 +1,9 @@
-import { useEffect } from 'react'
 import { useFavorites } from '../hooks/useFavorites'
 import { MovieCard } from '../components/movie/MovieCard'
-import { Spinner } from '../components/shared/Spinner'
 import { EmptyState } from '../components/shared/EmptyState'
 
 export function FavoritesPage() {
-  const { favorites, isLoading, fetchFavorites } = useFavorites()
-
-  useEffect(() => {
-    fetchFavorites()
-  }, [])
-
-  if (isLoading) return <Spinner />
+  const { favorites } = useFavorites()
 
   return (
     <div style={{ maxWidth: 480, margin: '0 auto', padding: '16px' }}>
